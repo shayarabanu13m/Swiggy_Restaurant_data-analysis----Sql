@@ -3,6 +3,7 @@
 
 -- Identify IDs appearing more than once.
 
+-- QUERY 1 : FINDING DUPLICATES
 SELECT
     id,
     COUNT(*) AS duplicate_count
