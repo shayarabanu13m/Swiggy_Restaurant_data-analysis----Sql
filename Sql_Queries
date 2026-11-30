@@ -1,1 +1,424 @@
+-- SWIGGY ORDER REVIEW & DELIVERY TIME ANALYSIS
+-- PostgreSQL | Data Analyst Portfolio Project
 
+-- Identify IDs appearing more than once.
+
+SELECT
+    id,
+    COUNT(*) AS duplicate_count
+FROM swiggy_ord
+GROUP BY id
+HAVING COUNT(*) > 1
+ORDER BY duplicate_count DESC;
+
+
+-- QUERY 2: Data Quality Validation
+-- Find missing values and invalid numeric values.
+
+SELECT *
+FROM swiggy_ord
+WHERE Restaurant IS NULL
+   OR City IS NULL
+   OR Price IS NULL
+   OR Avg_Ratings IS NULL
+   OR Delivery_Time IS NULL
+   OR Price < 0
+   OR Avg_Ratings < 0
+   OR Avg_Ratings > 5
+   OR Delivery_Time <= 0;
+
+
+-- QUERY 3: Overall Business KPIs
+
+SELECT
+    COUNT(DISTINCT id) AS total_orders,
+    COUNT(DISTINCT Restaurant) AS total_restaurants,
+    COUNT(DISTINCT City) AS total_cities,
+    ROUND(SUM(Price), 2) AS total_order_value,
+    ROUND(AVG(Price), 2) AS avg_price_per_row,
+    ROUND(AVG(Avg_Ratings), 2) AS avg_rating,
+    ROUND(AVG(Delivery_Time), 2) AS avg_delivery_time
+FROM swiggy_ord;
+
+
+-- QUERY 4: Top 10 Restaurants by Order Volume
+
+SELECT
+    Restaurant,
+    COUNT(DISTINCT id) AS total_orders
+FROM swiggy_ord
+GROUP BY Restaurant
+ORDER BY total_orders DESC
+LIMIT 10;
+
+
+-- QUERY 5: Restaurant Performance Analysis
+
+SELECT
+    Restaurant,
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(SUM(Price), 2) AS total_order_value,
+    ROUND(AVG(Price), 2) AS avg_price_per_row,
+    ROUND(AVG(Avg_Ratings), 2) AS avg_rating,
+    ROUND(AVG(Delivery_Time), 2) AS avg_delivery_time
+FROM swiggy_ord
+GROUP BY Restaurant
+ORDER BY total_order_value DESC;
+
+
+-- QUERY 6: City Performance Analysis
+
+SELECT
+    City,
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(SUM(Price), 2) AS total_order_value,
+    ROUND(AVG(Price), 2) AS avg_price_per_row,
+    ROUND(AVG(Avg_Ratings), 2) AS avg_rating,
+    ROUND(AVG(Delivery_Time), 2) AS avg_delivery_time
+FROM swiggy_ord
+GROUP BY City
+ORDER BY total_order_value DESC;
+
+
+-- QUERY 7: City Order-Value Contribution
+
+SELECT
+    City,
+    ROUND(SUM(Price), 2) AS total_order_value,
+    ROUND(
+        SUM(Price) * 100.0
+        / NULLIF(SUM(SUM(Price)) OVER (), 0),
+        2
+    ) AS order_value_share_pct
+FROM swiggy_ord
+GROUP BY City
+ORDER BY total_order_value DESC;
+
+
+-- QUERY 8: Food Category Classification
+-- Classify food types using keywords.
+-- Each row is assigned to the first matching category.
+
+SELECT
+    CASE
+        WHEN Food_Type ILIKE '%North Indian%'
+          OR Food_Type ILIKE '%South Indian%'
+          OR Food_Type ILIKE '%Mughlai%'
+          OR Food_Type ILIKE '%seafood%'
+          OR Food_Type ILIKE '%Biryani%'
+          OR Food_Type ILIKE '%Kerala%'
+          OR Food_Type ILIKE '%Bengali%'
+          OR Food_Type ILIKE '%Maharashtrian%'
+          OR Food_Type ILIKE '%Punjabi%'
+            THEN 'Main Course (Indian)'
+
+        WHEN Food_Type ILIKE '%Chinese%'
+          OR Food_Type ILIKE '%Japanese%'
+          OR Food_Type ILIKE '%Thai%'
+          OR Food_Type ILIKE '%Italian%'
+          OR Food_Type ILIKE '%American%'
+          OR Food_Type ILIKE '%British%'
+          OR Food_Type ILIKE '%Mexican%'
+          OR Food_Type ILIKE '%Continental%'
+            THEN 'Main Course (Global)'
+
+        WHEN Food_Type ILIKE '%Fast Food%'
+          OR Food_Type ILIKE '%Burger%'
+          OR Food_Type ILIKE '%Pizza%'
+          OR Food_Type ILIKE '%Street Food%'
+          OR Food_Type ILIKE '%Roll%'
+            THEN 'Snacks & Fast Food'
+
+        WHEN Food_Type ILIKE '%Dessert%'
+          OR Food_Type ILIKE '%Ice Cream%'
+          OR Food_Type ILIKE '%Cake%'
+          OR Food_Type ILIKE '%Bakery%'
+            THEN 'Desserts & Bakes'
+
+        WHEN Food_Type ILIKE '%Beverage%'
+          OR Food_Type ILIKE '%Shake%'
+          OR Food_Type ILIKE '%Juice%'
+          OR Food_Type ILIKE '%Coffee%'
+            THEN 'Beverages'
+
+        ELSE 'Other'
+    END AS clean_food_type,
+
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(SUM(Price), 2) AS total_order_value
+
+FROM swiggy_ord
+GROUP BY clean_food_type
+ORDER BY total_order_value DESC;
+
+
+-- QUERY 9: Popular Food Types
+
+SELECT
+    Food_Type,
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(SUM(Price), 2) AS total_order_value
+FROM swiggy_ord
+GROUP BY Food_Type
+ORDER BY total_orders DESC, total_order_value DESC;
+
+
+-- QUERY 10: Food-Type Performance
+
+SELECT
+    Food_Type,
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(AVG(Price), 2) AS avg_price_per_row,
+    ROUND(AVG(Avg_Ratings), 2) AS avg_rating,
+    ROUND(AVG(Delivery_Time), 2) AS avg_delivery_time
+FROM swiggy_ord
+GROUP BY Food_Type
+ORDER BY total_orders DESC;
+
+
+-- QUERY 11: Rating Segmentation
+
+SELECT
+    CASE
+        WHEN Avg_Ratings >= 4.5 THEN 'Excellent'
+        WHEN Avg_Ratings >= 4.0 THEN 'Good'
+        WHEN Avg_Ratings >= 3.5 THEN 'Average'
+        ELSE 'Low'
+    END AS rating_category,
+
+    COUNT(DISTINCT Restaurant) AS restaurant_count,
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(SUM(Price), 2) AS total_order_value
+
+FROM swiggy_ord
+GROUP BY rating_category
+ORDER BY restaurant_count DESC;
+
+
+-- QUERY 12: Delivery-Speed Segmentation
+
+SELECT
+    CASE
+        WHEN Delivery_Time <= 30 THEN 'Fast'
+        WHEN Delivery_Time <= 45 THEN 'Moderate'
+        ELSE 'Slow'
+    END AS delivery_category,
+
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(AVG(Delivery_Time), 2) AS avg_delivery_time
+
+FROM swiggy_ord
+GROUP BY delivery_category
+ORDER BY total_orders DESC;
+
+
+-- QUERY 13: Delivery Time vs Customer Rating
+
+SELECT
+    CASE
+        WHEN Delivery_Time <= 30 THEN 'Fast'
+        WHEN Delivery_Time <= 45 THEN 'Moderate'
+        ELSE 'Slow'
+    END AS delivery_category,
+
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(AVG(Avg_Ratings), 2) AS avg_rating,
+    ROUND(AVG(Price), 2) AS avg_price_per_row
+
+FROM swiggy_ord
+GROUP BY delivery_category
+ORDER BY avg_rating DESC;
+
+
+-- QUERY 14: Restaurants with at Least 10 Distinct Orders
+
+SELECT
+    Restaurant,
+    COUNT(DISTINCT id) AS total_orders,
+    ROUND(SUM(Price), 2) AS total_order_value
+
+FROM swiggy_ord
+GROUP BY Restaurant
+HAVING COUNT(DISTINCT id) >= 10
+ORDER BY total_orders DESC;
+
+
+-- QUERY 15: Rows with Prices Above the Overall Average
+
+SELECT
+    id,
+    Restaurant,
+    City,
+    Price
+FROM swiggy_ord
+WHERE Price > (
+    SELECT AVG(Price)
+    FROM swiggy_ord
+)
+ORDER BY Price DESC;
+
+
+-- QUERY 16: Restaurants Above the Overall Average Rating
+
+SELECT
+    Restaurant,
+    ROUND(AVG(Avg_Ratings), 2) AS avg_rating
+
+FROM swiggy_ord
+GROUP BY Restaurant
+HAVING AVG(Avg_Ratings) > (
+    SELECT AVG(Avg_Ratings)
+    FROM swiggy_ord
+)
+ORDER BY avg_rating DESC;
+
+
+-- QUERY 17: Restaurant Performance Using a CTE
+
+WITH restaurant_metrics AS (
+    SELECT
+        Restaurant,
+        COUNT(DISTINCT id) AS total_orders,
+        ROUND(SUM(Price), 2) AS total_order_value,
+        ROUND(AVG(Price), 2) AS avg_price_per_row,
+        ROUND(AVG(Avg_Ratings), 2) AS avg_rating,
+        ROUND(AVG(Delivery_Time), 2) AS avg_delivery_time
+    FROM swiggy_ord
+    GROUP BY Restaurant
+)
+SELECT *
+FROM restaurant_metrics
+ORDER BY total_order_value DESC;
+
+
+-- QUERY 18: Rank Restaurants Within Each City
+-- Rank by total order value, highest first.
+
+WITH restaurant_metrics AS (
+    SELECT
+        City,
+        Restaurant,
+        COUNT(DISTINCT id) AS total_orders,
+        ROUND(SUM(Price), 2) AS total_order_value
+    FROM swiggy_ord
+    GROUP BY City, Restaurant
+)
+SELECT
+    City,
+    Restaurant,
+    total_orders,
+    total_order_value,
+    DENSE_RANK() OVER (
+        PARTITION BY City
+        ORDER BY total_order_value DESC
+    ) AS city_rank
+FROM restaurant_metrics
+ORDER BY City, city_rank;
+
+
+-- QUERY 19: Top 3 Restaurants in Every City
+-- ROW_NUMBER returns at most 3 restaurants per city.
+
+WITH restaurant_metrics AS (
+    SELECT
+        City,
+        Restaurant,
+        COUNT(DISTINCT id) AS total_orders,
+        ROUND(SUM(Price), 2) AS total_order_value
+    FROM swiggy_ord
+    GROUP BY City, Restaurant
+),
+restaurant_ranking AS (
+    SELECT
+        City,
+        Restaurant,
+        total_orders,
+        total_order_value,
+        ROW_NUMBER() OVER (
+            PARTITION BY City
+            ORDER BY total_order_value DESC, Restaurant
+        ) AS city_rank
+    FROM restaurant_metrics
+)
+SELECT
+    City,
+    Restaurant,
+    total_orders,
+    total_order_value,
+    city_rank
+FROM restaurant_ranking
+WHERE city_rank <= 3
+ORDER BY City, city_rank;
+
+
+-- QUERY 20: Restaurant Order-Share Percentage
+-- Assumes each distinct order belongs to one restaurant.
+
+WITH restaurant_metrics AS (
+    SELECT
+        Restaurant,
+        COUNT(DISTINCT id) AS total_orders,
+        ROUND(SUM(Price), 2) AS total_order_value
+    FROM swiggy_ord
+    GROUP BY Restaurant
+)
+SELECT
+    Restaurant,
+    total_orders,
+    total_order_value,
+    ROUND(
+        total_orders * 100.0
+        / NULLIF(SUM(total_orders) OVER (), 0),
+        2
+    ) AS order_share_pct
+FROM restaurant_metrics
+ORDER BY order_share_pct DESC
+LIMIT 15;
+
+
+-- QUERY 21: Restaurant Segmentation
+-- Compare order volume and ratings against restaurant averages.
+
+WITH restaurant_metrics AS (
+    SELECT
+        Restaurant,
+        COUNT(DISTINCT id) AS total_orders,
+        ROUND(SUM(Price), 2) AS total_order_value,
+        AVG(Avg_Ratings) AS avg_rating
+    FROM swiggy_ord
+    GROUP BY Restaurant
+),
+benchmarks AS (
+    SELECT
+        AVG(total_orders) AS avg_orders,
+        AVG(avg_rating) AS avg_rating
+    FROM restaurant_metrics
+)
+SELECT
+    r.Restaurant,
+    r.total_orders,
+    r.total_order_value,
+    ROUND(r.avg_rating, 2) AS avg_rating,
+
+    CASE
+        WHEN r.total_orders >= b.avg_orders
+         AND r.avg_rating >= b.avg_rating
+            THEN 'High Orders - High Rating'
+
+        WHEN r.total_orders >= b.avg_orders
+         AND r.avg_rating < b.avg_rating
+            THEN 'High Orders - Low Rating'
+
+        WHEN r.total_orders < b.avg_orders
+         AND r.avg_rating >= b.avg_rating
+            THEN 'Low Orders - High Rating'
+
+        ELSE 'Low Orders - Low Rating'
+    END AS restaurant_segment
+
+FROM restaurant_metrics r
+CROSS JOIN benchmarks b
+ORDER BY r.total_orders DESC;
+
+
+--------------------------------------------------------------------------------------------------
