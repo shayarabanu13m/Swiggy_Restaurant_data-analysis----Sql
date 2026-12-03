@@ -20,15 +20,14 @@ The objective is to transform raw restaurant listing data into meaningful insigh
 - Understand food-type and food-category distribution.
 - Evaluate restaurant ratings and delivery-time patterns.
 - Identify restaurant names with multiple listing records.
-- Perform restaurant ranking and segmentation using SQL.
-- Generate business insights and recommendations.
+- Perform restaurant ranking and segmentation using PostgresSQL.
+- Generate business insights 
 
 ## 3. Tools & Technologies
 
 | Tool | Purpose |
 |---|---|
-| PostgreSQL | SQL querying and analysis |
-| SQL | Data cleaning, transformation, aggregation, and ranking |
+| PostgreSQL | SQL querying and analysis | Data cleaning, transformation, aggregation, and ranking |
 | CSV | Source dataset |
 | pgAdmin | Database management and query execution |
 
@@ -339,34 +338,15 @@ Restaurant names were segmented based on listing-record count and average rating
 | 20 | Restaurant Share | La Pino'Z Pizza has 0.15% listing-record share |
 | 21 | Restaurant Segmentation | 4 segments created using listing count and rating |
 
-## 16. Business Recommendations
 
 ### Overall Reporting
 1. Develop a dashboard to monitor listing coverage, listed-price metrics, ratings, and delivery-time characteristics.
 2. Keep listing metrics separate from transaction metrics in business reporting.
 3. Establish regular data-quality checks for IDs, prices, ratings, delivery times, and category labels.
 
-### Restaurant Performance
-1. Analyze restaurant names together with city to distinguish brand-level and location-level patterns.
-2. Review low-rated listings to identify potential customer-experience improvement areas.
-3. Use highly rated listings as benchmarks for further investigation.
 
-### City Performance
-1. Investigate Mumbai's high listed-price contribution and the effect of its listing mix.
-2. Review Kolkata's longer average delivery time by area and restaurant.
-3. Examine Ahmedabad's shorter average delivery time for potentially useful operational practices.
 
-### Food Categories
-1. Focus further analysis on Main Course (Indian) and Main Course (Global), the two largest categories.
-2. Standardize combined food-type labels to reduce classification ambiguity.
-3. Review the Other category and refine the category-mapping rules.
-
-### Ratings & Delivery
-1. Investigate the Low rating category, which represents 40.56% of records.
-2. Compare ratings with review counts after confirming the meaning of `Total_Ratings`.
-3. Obtain actual delivery timestamps before assessing delivery SLAs or operational performance.
-
-##  Overall Business Insights
+## 15.  Overall Business Insights
 
 1. **Restaurant coverage:** The dataset contains 8,680 records across 9 cities and 7,865 distinct restaurant names.
 2. **City contribution:** Mumbai has the highest summed listed-price value at ₹5,02,876, representing 16.63%.
@@ -388,7 +368,7 @@ The project also highlighted that a large proportion of records fall into the Sl
 The primary limitation is that the dataset contains restaurant listing records rather than verified order transactions. Therefore, the results should not be interpreted as actual order volume, revenue, revenue growth, average order value, or customer market share.
 
 
-## 20. SQL Skills Demonstrated
+## PostgresSQL & Skills Demonstrated
 
 - Data Cleaning & Validation
 - Exploratory Data Analysis
